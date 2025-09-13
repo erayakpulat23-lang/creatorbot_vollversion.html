@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<title>CreatorBot Vollversion</title>
+<style>
+body { font-family: Arial, sans-serif; margin:0; background:#f5f5f5; color:#000; transition: background 0.3s, color 0.3s; }
+body.dark { background:#1e1e1e; color:#f0f0f0; }
+header { background:#4CAF50; color:white; padding:15px; text-align:center; transition: background 0.3s; }
+main { max-width:900px; margin:auto; padding:20px; transition: background 0.3s, color 0.3s; }
+label, select, textarea, button { display:block; margin:10px 0; }
+textarea { width:100%; height:120px; background:#fff; color:#000; transition: background 0.3s, color 0.3s; }
+body.dark textarea { background:#333; color:#f0f0f0; }
+.card { background:white; padding:15px; border-radius:5px; box-shadow:0 2px 5px rgba(0,0,0,0.1); margin-top:15px; transition: background 0.3s, color 0.3s; }
+body.dark .card { background:#2b2b2b; color:#f0f0f0; }
+#chatWindow { height:300px; overflow-y:auto; background:#eee; padding:10px; border-radius:5px; transition: background 0.3s; }
+body.dark #chatWindow { background:#3a3a3a; }
+.message { margin:5px 0; padding:5px 10px; border-radius:5px; max-width:80%; }
+.bot { background:#4CAF50; color:white; align-self:flex-start; }
+.user { background:#ccc; color:black; align-self:flex-end; margin-left:auto; }
+body.dark .user { background:#555; color:#f0f0f0; }
+.chat-container { display:flex; flex-direction:column; }
+button { cursor:pointer; }
+a { color:#4CAF50; text-decoration:none; }
+body.dark a { color:#8fd88f; }
+</style>
+</head>
+<body>
+
+<header><h1>CreatorBot Vollversion</h1></header>
+
+<main>
+<h2>Kunden-Dashboard (Simuliert)</h2>
+
+<label for="tone">Tonalität wählen:</label>
+<select id="tone">
+<option value="locker">Locker</option>
+<option value="professionell">Professionell</option>
+<option value="humorvoll">Humorvoll</option>
+</select>
+
+<label for="greeting">Begrüßung festlegen:</label>
+<textarea id="greeting">Hallo! Willkommen bei meinem Kanal!</textarea>
+
+<label for="faq">FAQ festlegen (jede Frage mit → trennen):</label>
+<textarea id="faq">Wie viel kostet ein Abo? → 10€  
+Wie kann ich dich kontaktieren? → DM  
+Wann beginnt das Abo? → Sofort nach Kauf</textarea>
+
+<button onclick="toggleDarkMode()">Dark Mode an/aus</button>
+<button onclick="generateBotLink()">Bot-Link generieren</button>
+
+<div class="card">
+<h3>Generierter Link</h3>
+<p id="botLink" style="font-weight:bold; font-size:16px; color:#4CAF50;">
+Noch kein Link generiert
+</p>
+</div>
+
+<!-- Chatfenster -->
+<div class="card" id="chatCard" style="display:none;">
+<h3>Follower-Chat</h3>
+<div id="chatWindow" class="chat-container"></div>
+<input type="text" id="userMessage" placeholder="Nachricht eingeben...">
+<button onclick="sendMessage()">Senden</button>
+</div>
+</main>
+
+<script>
+// Dark Mode Toggle
+function toggleDarkMode(){
+  document.body.classList.toggle("dark");
+}
+
+// FAQ als Map
+function faqData() {
+const text = document.getElementById("faq").value;
+const lines = text.split("\n");
+const map = {};
+lines.forEach(line => {
+const parts = line.split("→");
+if(parts.length===2) map[parts[0].trim()] = parts[1].trim();
+});
+return map;
+}
+
+// Fuzzy Matching
+function fuzzyMatch(question, userMsg){
+question = question.toLowerCase();
+userMsg = userMsg.toLowerCase();
+const qWords = question.split(" ");
+const uWords = userMsg.split(" ");
+let matchCount = 0;
+qWords.forEach(qw => { if(uWords.some(uw => uw.includes(qw) || qw.includes(uw))) matchCount++; });
+return matchCount >= Math.min(2, qWords.length);
+}
+
+// Generiert sichtbaren, klickbaren Link für jeden Nutzer
+function generateBotLink(){
+const userId = Math.floor(Math.random()*100000); // simulierte User-ID
+const link = window.location.href.split('?')[0] + "?user=" + userId;
+const botLinkElement = document.getElementById("botLink");
+botLinkElement.innerHTML = `<a href="${link}" target="_blank" style="font-weight:bold; font-size:16px; color:#4CAF50;">${link}</a>`;
+botLinkElement.scrollIntoView({behavior:"smooth"});
+alert("Demo-Bot-Link generiert! Klicke auf den Link, um den Chat zu öffnen.");
+}
+
+// Chat
+const chatWindow = document.getElementById("chatWindow");
+
+function appendBotMessage(msg){
+const div = document.createElement("div");
+div.className="message bot";
+div.innerText=msg;
+chatWindow.appendChild(div);
+chatWindow.scrollTop = chatWindow.scrollHeight;
+}
+
+function appendUserMessage(msg){
+const div = document.createElement("div");
+div.className="message user";
+div.innerText=msg;
+chatWindow.appendChild(div);
+chatWindow.scrollTop = chatWindow.scrollHeight;
+}
+
+function sendMessage(){
+const userMsg = document.getElementById("userMessage").value.trim();
+if(!userMsg) return;
+appendUserMessage(userMsg);
+document.getElementById("userMessage").value="";
+
+const faq = faqData();
+let reply = "Sorry, ich weiß darauf keine Antwort.";
+
+for(const q in faq){
+  if(fuzzyMatch(q, userMsg)){
+    reply = faq[q];
+    break;
+  }
+}
+
+setTimeout(()=>{appendBotMessage(reply)},500);
+}
+
+// Prüfen, ob Link-Parameter gesetzt ist → Chat automatisch öffnen
+window.onload = function(){
+const urlParams = new URLSearchParams(window.location.search);
+if(urlParams.has('user')){
+  document.getElementById('chatCard').style.display = "block";
+  appendBotMessage("Hallo! Willkommen beim CreatorBot (User ID: " + urlParams.get('user') + ")");
+}
+};
+</script>
+
+</body>
+</html>
